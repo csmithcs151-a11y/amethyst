@@ -7,6 +7,8 @@ on:
     paths:
       - .github/workflows/verify-translation-assets.yml
       - amethyst/src/fdroid/assets/offline-translation/bergamot-worker.js
+      - amethyst/src/fdroid/assets/offline-translation/bridge.js
+      - amethyst/src/fdroid/assets/offline-translation/index.html
   workflow_dispatch:
 
 permissions:
