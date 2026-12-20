@@ -133,7 +133,6 @@ internal class BergamotWebViewHost(
         view.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = false
-            databaseEnabled = false
             allowFileAccess = false
             allowContentAccess = false
             javaScriptCanOpenWindowsAutomatically = false
