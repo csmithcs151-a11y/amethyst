@@ -133,3 +133,17 @@ The upstream discussion also confirms that a separate Offline Translator app / A
 - The shared TranslationPlatform contract already provides the UI integration seam, including translated rendering, a simple translation lookup, cached translation lookup, model-download capability, and source-language blocking.
 - No existing Android WebView/WebViewAssetLoader usage was found in the Amethyst source search. The prototype must therefore own WebView lifecycle, local asset loading, worker support, and bridge hardening rather than relying on an established in-app pattern.
 - The current asset workflow verifies download integrity and the Mozilla model's published uncompressed SHA-256. It does not instantiate Bergamot or prove a translation result. Runtime compatibility and a real translation smoke test remain mandatory.
+
+## Verified asset SHA-256 values
+
+The successful GitHub Actions run [50693102399](https://github.com/csmithcs151-a11y/amethyst/actions/runs/50693102399) downloaded the pinned assets and emitted the following SHA-256 values in artifact `offline-translation-asset-checksums` (artifact ID `17392324304`). These are the exact downloaded-file hashes from that run:
+
+| Asset | SHA-256 |
+|---|---|
+| Bergamot v0.4.5 `bergamot-translator-worker.js` | `c119d3af0995aae1747c904f8db8e49447144330e4c7bf0ace410a6a0e22edf0` |
+| Bergamot v0.4.5 `bergamot-translator-worker.wasm` | `492c78592c29362ba27c22e5bf1a6a1e70af46341af4089dcffdf99cee1527dc` |
+| Mozilla `model.enes.intgemm.alphas.bin.gz` | `fe4025fde24a4d5f80533cfb7acd53d0eb7f194dfc2d8f427f0d4563cfb6ac06` |
+| Mozilla `lex.50.50.enes.s2t.bin.gz` | `37a067966f28ff0ba430fddb7412bc5b07afa2cd2fd5a46d9ad74045a1a06380` |
+| Mozilla `vocab.enes.spm.gz` | `ae2760c04bc6eb5362b16e5c2f145c376bb04bac421c33ba3c0766805e6f03b3` |
+
+The workflow also gunzips the model, verifies its uncompressed SHA-256 against Mozilla's published registry value, and checks gzip integrity for all three model files. The lexical-shortlist and vocabulary hashes above are independently calculated download hashes; the registry record does not publish expected hashes for those two files. These values are a reproducible pin for the selected assets, not a publisher signature. A future asset update must be reviewed and re-pinned deliberately.
