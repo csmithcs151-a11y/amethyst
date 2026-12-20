@@ -18,11 +18,11 @@ Add opt-in, on-device translation to the F-Droid Android flavor without sending 
 
 ## Candidate engine
 
-Evaluate Bergamot Translator WebAssembly as the first candidate. It can run locally in an isolated WebView/worker and does not require a central translation endpoint. This is a candidate, not an approved or verified dependency yet.
+Evaluate the stable Bergamot Translator WebAssembly v0.4.5 release as the first candidate; do not pin the moving "Latest Build". It can run locally in an isolated WebView/worker and does not require a central translation endpoint. Mozilla's current translations project publishes the model registry and says released model files are MPL-2.0; a Mozilla maintainer also confirmed the released model weights use MPL-2.0 in issue #1434. The older firefox-translations-models repository is archived, so use the current Mozilla translations project and its model registry rather than the archived repository. This is still a candidate, not an approved or verified dependency yet.
 
 Before integrating it, pin and independently verify:
-- an immutable upstream runtime release and its SHA-256;
-- each model artifact URL, license, version, and SHA-256;
+- the exact v0.4.5 runtime JavaScript/WASM release assets, immutable source revision, and independently calculated SHA-256 values;
+- each selected model registry record, exact artifact URL/revision, MPL-2.0 license evidence, and SHA-256 values;
 - compatibility with Amethyst's minimum Android version and supported ABIs;
 - F-Droid reproducible-build and source/binary inclusion requirements;
 - memory use, cold-start time, cancellation, and behavior on lower-memory devices.
@@ -81,6 +81,6 @@ Do not copy implementation code from GPL-3.0 projects into this MIT-licensed rep
 
 ## Current blockers
 
-- Runtime artifact and model artifacts have not yet been pinned and independently checksum-verified.
+- The v0.4.5 runtime artifacts and specific model registry records/artifacts have not yet been pinned and independently checksum-verified.
 - WebView/worker compatibility and F-Droid packaging/reproducibility have not yet been proven.
 - No production translation engine or user-facing download flow is implemented.
