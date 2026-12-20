@@ -41,25 +41,25 @@ internal object VerifiedAssetInstaller {
         destination: File,
         expectedSha256: String,
         maxBytes: Long,
-    ): Long {
-        require(expectedSha256.matches(Regex("[0-9a-fA-F]{64}"))) {
-            "Expected SHA-256 must contain exactly 64 hexadecimal characters"
-        }
-        require(maxBytes > 0) { "Maximum asset size must be positive" }
+    ): Long =
+        source.use { input ->
+            require(expectedSha256.matches(Regex("[0-9a-fA-F]{64}"))) {
+                "Expected SHA-256 must contain exactly 64 hexadecimal characters"
+            }
+            require(maxBytes > 0) { "Maximum asset size must be positive" }
 
-        val parent = destination.absoluteFile.parentFile
-            ?: throw IOException("Asset destination has no parent directory")
-        if (!parent.isDirectory && !parent.mkdirs() && !parent.isDirectory) {
-            throw IOException("Could not create asset directory: $parent")
-        }
+            val parent = destination.absoluteFile.parentFile
+                ?: throw IOException("Asset destination has no parent directory")
+            if (!parent.isDirectory && !parent.mkdirs() && !parent.isDirectory) {
+                throw IOException("Could not create asset directory: $parent")
+            }
 
-        val temporary = Files.createTempFile(parent.toPath(), ".${destination.name}.", ".part")
-        var installed = false
-        try {
-            val digest = MessageDigest.getInstance("SHA-256")
-            var totalBytes = 0L
+            val temporary = Files.createTempFile(parent.toPath(), ".${destination.name}.", ".part")
+            var installed = false
+            try {
+                val digest = MessageDigest.getInstance("SHA-256")
+                var totalBytes = 0L
 
-            source.use { input ->
                 Files.newOutputStream(temporary).use { output ->
                     val buffer = ByteArray(BUFFER_SIZE)
                     while (true) {
@@ -76,30 +76,29 @@ internal object VerifiedAssetInstaller {
                         totalBytes += read
                     }
                 }
-            }
 
-            val actualSha256 = digest.digest().toHex()
-            if (!actualSha256.equals(expectedSha256, ignoreCase = true)) {
-                throw AssetVerificationException("Asset SHA-256 mismatch")
-            }
+                val actualSha256 = digest.digest().toHex()
+                if (!actualSha256.equals(expectedSha256, ignoreCase = true)) {
+                    throw AssetVerificationException("Asset SHA-256 mismatch")
+                }
 
-            try {
-                Files.move(
-                    temporary,
-                    destination.toPath(),
-                    StandardCopyOption.ATOMIC_MOVE,
-                    StandardCopyOption.REPLACE_EXISTING,
-                )
-            } catch (_: AtomicMoveNotSupportedException) {
-                Files.move(temporary, destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
-            }
+                try {
+                    Files.move(
+                        temporary,
+                        destination.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING,
+                    )
+                } catch (_: AtomicMoveNotSupportedException) {
+                    Files.move(temporary, destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                }
 
-            installed = true
-            return totalBytes
-        } finally {
-            if (!installed) Files.deleteIfExists(temporary)
+                installed = true
+                totalBytes
+            } finally {
+                if (!installed) Files.deleteIfExists(temporary)
+            }
         }
-    }
 
     private fun ByteArray.toHex(): String = joinToString(separator = "") { byte ->
         "%02x".format(byte.toInt() and 0xff)
