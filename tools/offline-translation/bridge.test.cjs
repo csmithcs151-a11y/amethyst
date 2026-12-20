@@ -38,7 +38,7 @@ test("starts in loading state and accepts a request only after worker readiness"
 
     assert.deepEqual(JSON.parse(bridge.window.getEngineState()), { state: "ready" });
     assert.equal(bridge.window.submitTranslation("one", "Hello", "en", "es"), true);
-    assert.deepEqual(bridge.worker.messages[0], {
+    assert.deepEqual(JSON.parse(JSON.stringify(bridge.worker.messages[0])), {
         type: "translate",
         requestId: "one",
         text: "Hello",
