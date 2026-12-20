@@ -9,6 +9,12 @@ on:
       - amethyst/src/fdroid/assets/offline-translation/bergamot-worker.js
       - amethyst/src/fdroid/assets/offline-translation/bridge.js
       - amethyst/src/fdroid/assets/offline-translation/index.html
+      - amethyst/src/fdroid/java/com/vitorpamplona/amethyst/service/lang/BergamotAssetCatalog.kt
+      - amethyst/src/fdroid/java/com/vitorpamplona/amethyst/service/lang/BergamotWebViewHost.kt
+      - amethyst/src/fdroid/java/com/vitorpamplona/amethyst/service/lang/PublicNoteTranslationRequest.kt
+      - amethyst/src/main/java/com/vitorpamplona/amethyst/service/lang/VerifiedAssetInstaller.kt
+      - amethyst/src/test/java/com/vitorpamplona/amethyst/service/lang/VerifiedAssetInstallerTest.kt
+      - amethyst/src/test/java/com/vitorpamplona/amethyst/service/lang/PublicNoteTranslationRequestPolicyTest.kt
   workflow_dispatch:
 
 permissions:
