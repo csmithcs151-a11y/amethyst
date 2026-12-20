@@ -17,7 +17,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 120
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -29,6 +29,26 @@ jobs:
 
       - name: Check the F-Droid worker adapter syntax
         run: node --check amethyst/src/fdroid/assets/offline-translation/bergamot-worker.js
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Compile and run F-Droid debug unit tests
+        run: |
+          ./gradlew \
+            -Dkotlin.daemon.jvmargs="-Xmx10g -XX:MaxMetaspaceSize=1g" \
+            --max-workers=3 \
+            :amethyst:compileFdroidDebugUnitTestKotlin \
+            :amethyst:testFdroidDebugUnitTest \
+            -PdisableAbiSplits=true
 
       - name: Download pinned Bergamot runtime and Mozilla en-es model
         shell: bash
