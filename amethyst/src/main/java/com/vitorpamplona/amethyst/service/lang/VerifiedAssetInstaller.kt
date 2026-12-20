@@ -24,6 +24,7 @@ import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import java.util.zip.GZIPInputStream
 
 /**
  * Installs a downloaded asset only after its SHA-256 has been verified.
@@ -99,6 +100,52 @@ internal object VerifiedAssetInstaller {
                 if (!installed) Files.deleteIfExists(temporary)
             }
         }
+
+    /**
+     * Verifies a compressed download, expands it, then verifies the uncompressed bytes before
+     * installing the final model file. Neither failed verification can replace an older file.
+     */
+    @Throws(IOException::class)
+    fun installGzip(
+        source: InputStream,
+        destination: File,
+        expectedCompressedSha256: String,
+        expectedUncompressedSha256: String,
+        maxCompressedBytes: Long,
+        maxUncompressedBytes: Long,
+    ): Long {
+        val parent = destination.absoluteFile.parentFile
+            ?: throw IOException("Asset destination has no parent directory")
+        if (!parent.isDirectory && !parent.mkdirs() && !parent.isDirectory) {
+            throw IOException("Could not create asset directory: $parent")
+        }
+
+        val compressedTemporary = Files.createTempFile(
+            parent.toPath(),
+            ".${destination.name}.",
+            ".gz.part",
+        ).toFile()
+
+        try {
+            install(
+                source = source,
+                destination = compressedTemporary,
+                expectedSha256 = expectedCompressedSha256,
+                maxBytes = maxCompressedBytes,
+            )
+
+            return FileInputStream(compressedTemporary).use { compressed ->
+                install(
+                    source = GZIPInputStream(compressed),
+                    destination = destination,
+                    expectedSha256 = expectedUncompressedSha256,
+                    maxBytes = maxUncompressedBytes,
+                )
+            }
+        } finally {
+            Files.deleteIfExists(compressedTemporary.toPath())
+        }
+    }
 
     private fun ByteArray.toHex(): String = joinToString(separator = "") { byte ->
         "%02x".format(byte.toInt() and 0xff)
