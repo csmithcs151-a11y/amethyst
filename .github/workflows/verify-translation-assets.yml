@@ -6,6 +6,7 @@ on:
       - feat/fdroid-offline-translation
     paths:
       - .github/workflows/verify-translation-assets.yml
+      - amethyst/src/fdroid/assets/offline-translation/bergamot-worker.js
   workflow_dispatch:
 
 permissions:
@@ -16,6 +17,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Set up Node for worker syntax validation
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the F-Droid worker adapter syntax
+        run: node --check amethyst/src/fdroid/assets/offline-translation/bergamot-worker.js
+
       - name: Download pinned Bergamot runtime and Mozilla en-es model
         shell: bash
         run: |
