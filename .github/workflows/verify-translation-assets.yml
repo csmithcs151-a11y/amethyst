@@ -79,10 +79,15 @@ jobs:
           stat --printf='%n %s bytes\n' bergamot-translator-worker.js bergamot-translator-worker.wasm model.enes.intgemm.alphas.bin.gz lex.50.50.enes.s2t.bin.gz vocab.enes.spm.gz
           sha256sum bergamot-translator-worker.js bergamot-translator-worker.wasm model.enes.intgemm.alphas.bin.gz lex.50.50.enes.s2t.bin.gz vocab.enes.spm.gz | tee SHA256SUMS.txt
 
-          echo "## Gzip integrity"
+          echo "## Gzip integrity and expanded-file checksums"
           gzip --test model.enes.intgemm.alphas.bin.gz
           gzip --test lex.50.50.enes.s2t.bin.gz
           gzip --test vocab.enes.spm.gz
+
+          gzip --decompress --stdout model.enes.intgemm.alphas.bin.gz > model.enes.intgemm.alphas.bin
+          gzip --decompress --stdout lex.50.50.enes.s2t.bin.gz > lex.50.50.enes.s2t.bin
+          gzip --decompress --stdout vocab.en.spm.gz > vocab.en.spm
+          sha256sum model.enes.intgemm.alphas.bin lex.50.50.enes.s2t.bin vocab.en.spm | tee -a SHA256SUMS.txt
 
           echo "## Mozilla registry model hash verification"
           expected="3b1c399511c01c84c36fae5c0524df44096288efdc8236e182b5c97d7ad2244c"
