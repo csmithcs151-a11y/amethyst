@@ -147,3 +147,11 @@ The successful GitHub Actions run [50693102399](https://github.com/csmithcs151-a
 | Mozilla `vocab.enes.spm.gz` | `ae2760c04bc6eb5362b16e5c2f145c376bb04bac421c33ba3c0766805e6f03b3` |
 
 The workflow also gunzips the model, verifies its uncompressed SHA-256 against Mozilla's published registry value, and checks gzip integrity for all three model files. The lexical-shortlist and vocabulary hashes above are independently calculated download hashes; the registry record does not publish expected hashes for those two files. These values are a reproducible pin for the selected assets, not a publisher signature. A future asset update must be reviewed and re-pinned deliberately.
+
+## Bergamot v0.4.5 worker integration finding
+
+Inspection of the exact v0.4.5 source shows that the two release assets are Emscripten glue (`bergamot-translator-worker.js`) and its WASM binary, not a complete app-facing message worker. The upstream `wasm/node-test.js` demonstrates the lower-level API: provide `Module.wasmBinary`, wait for `onRuntimeInitialized`, fetch the model files, create `Module.AlignedMemory` buffers with the required alignments, construct `Module.TranslationModel` and `Module.BlockingService`, then translate through `VectorString` and `VectorResponseOptions`.
+
+Therefore Amethyst needs its own small, version-matched worker adapter. Do not mix the newer `wasm/module` npm wrapper API with the older v0.4.5 generated runtime unless compatibility is demonstrated. The adapter will be independently authored, accept only bounded `en` to `es` public-note requests, load only same-origin app-private assets, and return request-ID-correlated results. A real browser/WebView translation smoke test is still required before claiming engine compatibility.
+
+Upstream reference: https://github.com/browsermt/bergamot-translator/blob/v0.4.5/wasm/node-test.js
