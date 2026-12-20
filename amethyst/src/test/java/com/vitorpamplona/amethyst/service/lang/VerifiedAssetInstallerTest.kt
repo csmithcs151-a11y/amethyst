@@ -15,8 +15,9 @@
 package com.vitorpamplona.amethyst.service.lang
 
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
-import java.nio.file.Files
+import java.util.zip.GZIPOutputStream
 import java.security.MessageDigest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -100,8 +101,78 @@ class VerifiedAssetInstallerTest {
         assertFalse(destination.exists())
     }
 
+    @Test
+    fun installsGzipOnlyAfterBothChecksumsMatch() {
+        val uncompressed = "offline translation model".toByteArray()
+        val compressed = uncompressed.gzip()
+        val destination = File(temporaryFolder.root, "models/model.bin")
+
+        val installedBytes = VerifiedAssetInstaller.installGzip(
+            source = ByteArrayInputStream(compressed),
+            destination = destination,
+            expectedCompressedSha256 = compressed.sha256(),
+            expectedUncompressedSha256 = uncompressed.sha256(),
+            maxCompressedBytes = 1024,
+            maxUncompressedBytes = 1024,
+        )
+
+        assertEquals(uncompressed.size.toLong(), installedBytes)
+        assertTrue(uncompressed.contentEquals(destination.readBytes()))
+        assertNoPartialFiles(destination.parentFile)
+    }
+
+    @Test
+    fun uncompressedChecksumMismatchDoesNotReplaceExistingModel() {
+        val uncompressed = "tampered model".toByteArray()
+        val compressed = uncompressed.gzip()
+        val destination = File(temporaryFolder.root, "models/model.bin")
+        destination.parentFile.mkdirs()
+        destination.writeText("previous verified model")
+
+        assertThrows(AssetVerificationException::class.java) {
+            VerifiedAssetInstaller.installGzip(
+                source = ByteArrayInputStream(compressed),
+                destination = destination,
+                expectedCompressedSha256 = compressed.sha256(),
+                expectedUncompressedSha256 = "0".repeat(64),
+                maxCompressedBytes = 1024,
+                maxUncompressedBytes = 1024,
+            )
+        }
+
+        assertEquals("previous verified model", destination.readText())
+        assertNoPartialFiles(destination.parentFile)
+    }
+
+    @Test
+    fun compressedChecksumMismatchDoesNotInstallModel() {
+        val uncompressed = "offline translation model".toByteArray()
+        val compressed = uncompressed.gzip()
+        val destination = File(temporaryFolder.root, "models/model.bin")
+
+        assertThrows(AssetVerificationException::class.java) {
+            VerifiedAssetInstaller.installGzip(
+                source = ByteArrayInputStream(compressed),
+                destination = destination,
+                expectedCompressedSha256 = "0".repeat(64),
+                expectedUncompressedSha256 = uncompressed.sha256(),
+                maxCompressedBytes = 1024,
+                maxUncompressedBytes = 1024,
+            )
+        }
+
+        assertFalse(destination.exists())
+        assertNoPartialFiles(destination.parentFile)
+    }
+
     private fun assertNoPartialFiles(directory: File) {
         assertTrue(directory.listFiles().orEmpty().none { it.name.endsWith(".part") })
+    }
+
+    private fun ByteArray.gzip(): ByteArray {
+        val output = ByteArrayOutputStream()
+        GZIPOutputStream(output).use { it.write(this) }
+        return output.toByteArray()
     }
 
     private fun ByteArray.sha256(): String =
