@@ -1,0 +1,61 @@
+name: Verify offline translation assets
+
+on:
+  push:
+    branches:
+      - feat/fdroid-offline-translation
+    paths:
+      - .github/workflows/verify-translation-assets.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download pinned Bergamot runtime and Mozilla en-es model
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p translation-assets
+          cd translation-assets
+
+          bergamot_base="https://github.com/browsermt/bergamot-translator/releases/download/v0.4.5"
+          curl --fail --location --retry 3 --output bergamot-translator-worker.js "$bergamot_base/bergamot-translator-worker.js"
+          curl --fail --location --retry 3 --output bergamot-translator-worker.wasm "$bergamot_base/bergamot-translator-worker.wasm"
+
+          mozilla_base="https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data"
+          model_dir="models/en-es/retrain_hr_fix_names_CUAEXUHoQum_cFqh-ZAryw/exported"
+          curl --fail --location --retry 3 --output model.enes.intgemm.alphas.bin.gz "$mozilla_base/$model_dir/model.enes.intgemm.alphas.bin.gz"
+          curl --fail --location --retry 3 --output lex.50.50.enes.s2t.bin.gz "$mozilla_base/$model_dir/lex.50.50.enes.s2t.bin.gz"
+          curl --fail --location --retry 3 --output vocab.enes.spm.gz "$mozilla_base/$model_dir/vocab.enes.spm.gz"
+
+          echo "## Upstream runtime identity"
+          echo "Bergamot release: v0.4.5 (source commit 05a8778)"
+          echo "## Downloaded file sizes and SHA-256"
+          stat --printf='%n %s bytes\n' bergamot-translator-worker.js bergamot-translator-worker.wasm model.enes.intgemm.alphas.bin.gz lex.50.50.enes.s2t.bin.gz vocab.enes.spm.gz
+          sha256sum bergamot-translator-worker.js bergamot-translator-worker.wasm model.enes.intgemm.alphas.bin.gz lex.50.50.enes.s2t.bin.gz vocab.enes.spm.gz | tee SHA256SUMS.txt
+
+          echo "## Gzip integrity"
+          gzip --test model.enes.intgemm.alphas.bin.gz
+          gzip --test lex.50.50.enes.s2t.bin.gz
+          gzip --test vocab.enes.spm.gz
+
+          echo "## Mozilla registry model hash verification"
+          expected="3b1c399511c01c84c36fae5c0524df44096288efdc8236e182b5c97d7ad2244c"
+          actual="$(gzip --decompress --stdout model.enes.intgemm.alphas.bin.gz | sha256sum | cut -d ' ' -f 1)"
+          echo "Expected uncompressed model SHA-256: $expected"
+          echo "Actual uncompressed model SHA-256:   $actual"
+          test "$actual" = "$expected"
+          echo "PASS: model's uncompressed SHA-256 matches Mozilla's published registry value."
+
+      - name: Upload verification report
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-translation-asset-checksums
+          path: translation-assets/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
