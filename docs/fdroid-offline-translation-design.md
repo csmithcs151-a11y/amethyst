@@ -106,3 +106,30 @@ Do not copy implementation code from GPL-3.0 projects into this MIT-licensed rep
 - The English-to-Spanish release model is identified in Mozilla's current registry, but the model, lexical shortlist, and vocabulary have not been downloaded and fully integrity-verified.
 - WebView/worker compatibility and F-Droid packaging/reproducibility have not yet been proven.
 - No production translation engine or user-facing download flow is implemented.
+
+## Reference implementation review (December 2026)
+
+The Amethyst maintainer pointed contributors to two merged Feeder pull requests as implementation references:
+
+- [Feeder PR #1147](https://github.com/spacecowboy/Feeder/pull/1147) demonstrates an app-integrated Bergamot WebAssembly worker, a WebView bridge, app-private model storage, model-pair resolution, SHA-256 verification, and offline reuse.
+- [Feeder PR #1213](https://github.com/spacecowboy/Feeder/pull/1213) removes the prebuilt WASM binary from the APK and changes the runtime to an explicit, checksum-verified download after user consent. This was done to address F-Droid scanner concerns about shipping executable WebAssembly in the source/APK.
+
+These are architectural references only. Feeder is GPL-3.0; do not copy or adapt its implementation code into this MIT-licensed project. Implement the bridge, model manager, and UI independently, with Amethyst's own tests and security review.
+
+The PRs establish a more concrete candidate design than the initial sketch:
+
+1. Keep the translator inside Amethyst, using a tightly restricted local WebView and worker. Do not require a companion app or a remote translation service.
+2. Treat the WebAssembly runtime separately from language models. Present a clear opt-in download prompt for the executable runtime, verify its pinned SHA-256 before storing or loading it, and keep it in app-private storage.
+3. Download only the requested language-pair model files, verify every available integrity value, retain them for offline use, and never silently substitute a different registry record.
+4. Keep translation invocation bounded and cancellable. Preserve the original note on all failures and do not expose a general-purpose JavaScript bridge.
+5. Do not infer that Feeder's implementation or its F-Droid acceptance automatically proves this implementation safe or acceptable. Amethyst must independently validate the exact assets, WebView behavior, F-Droid packaging policy, and supported Android range.
+
+The upstream discussion also confirms that a separate Offline Translator app / AIDL integration is not sufficient for the sponsor's bounty: the sponsor explicitly requested translation integrated into Amethyst. The integrated Bergamot path remains the direction to evaluate.
+
+## Updated feasibility facts
+
+- Amethyst's Android minimum SDK is API 26.
+- The existing F-Droid flavor has no translation engine; its platform implementation is TranslationPlatform.None and its service stub only exposes clear().
+- The shared TranslationPlatform contract already provides the UI integration seam, including translated rendering, a simple translation lookup, cached translation lookup, model-download capability, and source-language blocking.
+- No existing Android WebView/WebViewAssetLoader usage was found in the Amethyst source search. The prototype must therefore own WebView lifecycle, local asset loading, worker support, and bridge hardening rather than relying on an established in-app pattern.
+- The current asset workflow verifies download integrity and the Mozilla model's published uncompressed SHA-256. It does not instantiate Bergamot or prove a translation result. Runtime compatibility and a real translation smoke test remain mandatory.
