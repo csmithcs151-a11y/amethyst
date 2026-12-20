@@ -18,12 +18,10 @@
 package com.vitorpamplona.amethyst.service.lang
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -146,7 +144,6 @@ internal class BergamotWebViewHost(
             blockNetworkLoads = true
             cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
         }
-        view.setLayerType(View.LAYER_TYPE_NONE, null)
         view.webChromeClient = null
         view.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
