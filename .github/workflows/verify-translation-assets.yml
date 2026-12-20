@@ -35,7 +35,8 @@ jobs:
           node-version: 22
 
       - name: Check the F-Droid worker adapter syntax
-        run: node --check amethyst/src/fdroid/assets/offline-translation/bergamot-worker.js
+        run: |
+          node --check amethyst/src/fdroid/assets/offline-translation/bergamot-worker.js
           node --check amethyst/src/fdroid/assets/offline-translation/bridge.js
           node --test tools/offline-translation/bridge.test.cjs
 
